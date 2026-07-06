@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DANA MOTORS SERVICE PLATFORM &amp; parts dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=IBM+Plex+Sans:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<style>
+  :root{
+    --ink:#1C2024;
+    --charcoal:#20262E;
+    --charcoal-2:#2A313B;
+    --paper:#F3F2EC;
+    --card:#FFFFFF;
+    --line:#E4E2D8;
+    --muted:#6B7076;
+    --amber:#D97B2E;
+    --amber-dim:#F3DCC2;
+    --teal:#2F7D6E;
+    --teal-dim:#DCEDE8;
+    --red:#B84A3E;
+    --red-dim:#F5DCD8;
+    --radius:10px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{
+    font-family:'IBM Plex Sans', sans-serif;
+    background:var(--paper);
+    color:var(--ink);
+    display:flex;
+    min-height:100vh;
+  }
+  .num{font-family:'IBM Plex Mono', monospace;}
+
+  /* ---- Sidebar ---- */
+  .sidebar{
+    width:264px;
+    flex-shrink:0;
+    background:var(--charcoal);
+    color:#EDEBE3;
+    display:flex;
+    flex-direction:column;
+    height:100vh;
+    position:sticky;
+    top:0;
+  }
+  .sidebar-head{
+    padding:1.75rem 1.25rem 1rem;
+    flex-shrink:0;
+  }
+  .brand{
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:600;
+    font-size:19px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+    margin-bottom:1rem;
+  }
+  .brand .dot{
+    width:9px; height:9px; border-radius:50%;
+    background:var(--amber);
+    display:inline-block;
+  }
+  .nav-search{
+    position:relative;
+  }
+  .nav-search input{
+    width:100%;
+    background:var(--charcoal-2);
+    border:1px solid rgba(255,255,255,0.08);
+    border-radius:8px;
+    padding:8px 10px 8px 30px;
+    font-size:13px;
+    color:#EDEBE3;
+    font-family:'IBM Plex Sans', sans-serif;
+  }
+  .nav-search input::placeholder{color:#797E82;}
+  .nav-search input:focus{outline:none; border-color:var(--amber);}
+  .nav-search svg{
+    position:absolute; left:9px; top:50%; transform:translateY(-50%);
+    width:14px; height:14px; color:#797E82;
+  }
+  nav#side-nav{
+    flex:1;
+    overflow-y:auto;
+    padding:0 0.75rem 1rem;
+  }
+  nav#side-nav::-webkit-scrollbar{width:6px;}
+  nav#side-nav::-webkit-scrollbar-thumb{background:var(--charcoal-2); border-radius:6px;}
+
+  .nav-section{margin-bottom:2px;}
+  .nav-section-btn{
+    width:100%;
+    display:flex;
+    align-items:center;
+    gap:10px;
+    background:none;
+    border:none;
+    color:#D8D5C9;
+    font-family:'IBM Plex Sans', sans-serif;
+    font-size:14px;
+    padding:9px 10px;
+    border-radius:8px;
+    cursor:pointer;
+    text-align:left;
+  }
+  .nav-section-btn:hover{background:var(--charcoal-2); color:#fff;}
+  .nav-section.open > .nav-section-btn{background:var(--charcoal-2); color:#fff;}
+  .nav-section-btn svg.icon{width:16px; height:16px; opacity:.85; flex-shrink:0;}
+  .nav-section-btn .label{flex:1; display:flex; flex-direction:column; line-height:1.25;}
+  .nav-section-btn .label small{font-size:10.5px; color:#8A8E80; font-weight:400;}
+  .nav-section-btn .chevron{
+    width:13px; height:13px; flex-shrink:0;
+    transition:transform .15s ease;
+    opacity:.7;
+  }
+  .nav-section.open .chevron{transform:rotate(90deg);}
+
+  .nav-body{
+    max-height:0;
+    overflow:hidden;
+    transition:max-height .18s ease;
+  }
+  .nav-section.open .nav-body{max-height:1200px;}
+
+  .nav-group-label{
+    font-size:10.5px;
+    text-transform:uppercase;
+    letter-spacing:.05em;
+    color:#797E82;
+    padding:10px 10px 4px 34px;
+  }
+  .nav-item{
+    display:block;
+    color:#AFACA0;
+    text-decoration:none;
+    font-size:13px;
+    padding:7px 10px 7px 34px;
+    border-radius:8px;
+    cursor:pointer;
+    transition:background .15s ease, color .15s ease;
+  }
+  .nav-item:hover{background:var(--charcoal-2); color:#fff;}
+  .nav-item.active{color:#fff; background:var(--charcoal-2); box-shadow:inset 3px 0 0 var(--amber);}
+  .nav-item.hidden, .nav-section.hidden{display:none;}
+
+  .sidebar-foot{
+    flex-shrink:0;
+    font-size:12px;
+    color:#797E82;
+    border-top:1px solid rgba(255,255,255,0.08);
+    padding:14px 1.25rem;
+    line-height:1.6;
+  }
+
+  /* ---- Main ---- */
+  .main{flex:1; min-width:0; padding:2rem 2.5rem 3rem;}
+  header.topbar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:1.75rem;
+  }
+  header.topbar h1{
+    font-family:'Space Grotesk', sans-serif;
+    font-size:22px;
+    font-weight:600;
+  }
+  header.topbar p{
+    color:var(--muted);
+    font-size:13px;
+    margin-top:4px;
+  }
+  .topbar-right{display:flex; align-items:center; gap:14px;}
+  .avatar{
+    width:34px; height:34px; border-radius:50%;
+    background:var(--amber-dim); color:#8A4A15;
+    display:flex; align-items:center; justify-content:center;
+    font-weight:500; font-size:13px;
+  }
+  .btn{
+    font-family:'IBM Plex Sans', sans-serif;
+    font-size:13px;
+    padding:8px 14px;
+    border-radius:8px;
+    border:1px solid var(--line);
+    background:var(--card);
+    color:var(--ink);
+    cursor:pointer;
+  }
+  .btn:hover{border-color:#C9C6B8;}
+  .btn.primary{
+    background:var(--charcoal);
+    color:#fff;
+    border-color:var(--charcoal);
+  }
+
+  /* ---- Metric cards ---- */
+  .metrics{
+    display:grid;
+    grid-template-columns:repeat(4, 1fr);
+    gap:16px;
+    margin-bottom:1.75rem;
+  }
+  .metric-card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:1.1rem 1.25rem;
+    position:relative;
+    overflow:hidden;
+  }
+  .metric-card .label{font-size:12.5px; color:var(--muted);}
+  .metric-card .value{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:26px;
+    font-weight:500;
+    margin-top:6px;
+  }
+  .metric-card .delta{font-size:12px; margin-top:6px;}
+  .delta.up{color:var(--teal);}
+  .delta.down{color:var(--red);}
+  .metric-card.alert .value{color:var(--red);}
+  .metric-card::after{
+    content:"";
+    position:absolute; right:0; top:0; bottom:0;
+    width:4px;
+    background:var(--line);
+  }
+  .metric-card.accent-amber::after{background:var(--amber);}
+  .metric-card.accent-teal::after{background:var(--teal);}
+  .metric-card.accent-red::after{background:var(--red);}
+
+  /* ---- Layout grid ---- */
+  .grid{
+    display:grid;
+    grid-template-columns:1.5fr 1fr;
+    gap:20px;
+    align-items:start;
+  }
+  .panel{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:1.25rem 1.4rem;
+    margin-bottom:20px;
+  }
+  .panel-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:1rem;
+  }
+  .panel-head h2{
+    font-family:'Space Grotesk', sans-serif;
+    font-size:15.5px;
+    font-weight:600;
+  }
+  .panel-head .link{
+    font-size:12.5px;
+    color:var(--amber);
+    text-decoration:none;
+    cursor:pointer;
+    background:none; border:none;
+    font-family:inherit;
+  }
+
+  /* ---- Work order table ---- */
+  table{width:100%; border-collapse:collapse;}
+  th{
+    text-align:left;
+    font-size:11.5px;
+    text-transform:uppercase;
+    letter-spacing:.04em;
+    color:var(--muted);
+    font-weight:500;
+    padding:0 10px 8px;
+    border-bottom:1px solid var(--line);
+  }
+  td{
+    padding:12px 10px;
+    font-size:13.5px;
+    border-bottom:1px solid var(--line);
+  }
+  tr:last-child td{border-bottom:none;}
+  tr.row:hover td{background:#FAF9F4; cursor:pointer;}
+  .vehicle{font-weight:500;}
+  .sub{color:var(--muted); font-size:12px; display:block; margin-top:2px;}
+  .tag{
+    display:inline-block;
+    font-size:11.5px;
+    padding:3px 9px;
+    border-radius:20px;
+    font-weight:500;
+  }
+  .tag.progress{background:var(--amber-dim); color:#8A4A15;}
+  .tag.parts{background:var(--red-dim); color:var(--red);}
+  .tag.done{background:var(--teal-dim); color:var(--teal);}
+
+  /* ---- Parts alert list ---- */
+  .part-row{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:9px 0;
+    border-bottom:1px solid var(--line);
+    font-size:13px;
+  }
+  .part-row:last-child{border-bottom:none;}
+  .part-row .stock{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12.5px;
+    padding:2px 8px;
+    border-radius:6px;
+  }
+  .stock.critical{background:var(--red-dim); color:var(--red);}
+  .stock.low{background:var(--amber-dim); color:#8A4A15;}
+
+  /* ---- Chart panel ---- */
+  .chart-panel{grid-column:1 / -1;}
+  .chart-wrap{position:relative; height:260px;}
+  .legend-row{display:flex; gap:20px; margin-top:10px; font-size:12.5px; color:var(--muted);}
+  .legend-row span{display:flex; align-items:center; gap:6px;}
+  .swatch{width:10px; height:10px; border-radius:2px; display:inline-block;}
+
+  @media (max-width: 860px){
+    .grid{grid-template-columns:1fr;}
+    .metrics{grid-template-columns:repeat(2,1fr);}
+    .sidebar{display:none;}
+    .main{padding:1.5rem;}
+  }
+</style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="sidebar-head">
+    <div class="brand"><span class="dot"></span>DANA MOTORS SERVICE </div>
+    <div class="nav-search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+      <input type="text" id="nav-search-input" placeholder="Search menu">
+    </div>
+  </div>
+  <nav id="side-nav"></nav>
+  <div class="sidebar-foot">
+    Lagos service center<br>
+    Shift: 08:00 – 18:00
+  </div>
+</aside>
+
+<main class="main">
+  <header class="topbar">
+    <div>
+      <h1>Service &amp; parts overview</h1>
+      <p id="today-date">Monday, 6 July 2026</p>
+    </div>
+    <div class="topbar-right">
+      <button class="btn">Export report</button>
+      <button class="btn primary">New work order</button>
+      <div class="avatar">JA</div>
+    </div>
+  </header>
+
+  <section class="metrics">
+    <div class="metric-card accent-amber">
+      <p class="label">Open work orders</p>
+      <p class="value num">18</p>
+      <p class="delta up">▲ 3 vs yesterday</p>
+    </div>
+    <div class="metric-card accent-teal">
+      <p class="label">Today's revenue</p>
+      <p class="value num">₦2.14M</p>
+      <p class="delta up">▲ 12% vs last week</p>
+    </div>
+    <div class="metric-card">
+      <p class="label">Technicians active</p>
+      <p class="value num">7 / 9</p>
+      <p class="delta">2 on leave</p>
+    </div>
+    <div class="metric-card accent-red alert">
+      <p class="label">Low stock parts</p>
+      <p class="value num">5</p>
+      <p class="delta down">▼ needs reorder</p>
+    </div>
+  </section>
+
+  <div class="grid">
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Active work orders</h2>
+        <button class="link">View all</button>
+      </div>
+      <table>
+        <thead>
+          <tr><th>Job</th><th>Technician</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          <tr class="row">
+            <td><span class="vehicle">WO-1042 · Toyota Corolla</span><span class="sub">Brake service, bay 2</span></td>
+            <td>J. Ade</td>
+            <td><span class="tag parts">Awaiting parts</span></td>
+          </tr>
+          <tr class="row">
+            <td><span class="vehicle">WO-1043 · Honda Civic</span><span class="sub">Oil change, bay 1</span></td>
+            <td>C. Okafor</td>
+            <td><span class="tag progress">In progress</span></td>
+          </tr>
+          <tr class="row">
+            <td><span class="vehicle">WO-1044 · Ford Focus</span><span class="sub">20k mile service, bay 4</span></td>
+            <td>S. Bello</td>
+            <td><span class="tag done">Completed</span></td>
+          </tr>
+          <tr class="row">
+            <td><span class="vehicle">WO-1045 · Kia Rio</span><span class="sub">Front brake pads, bay 3</span></td>
+            <td>J. Ade</td>
+            <td><span class="tag progress">In progress</span></td>
+          </tr>
+          <tr class="row">
+            <td><span class="vehicle">WO-1046 · Hyundai i10</span><span class="sub">Diagnostics, bay 5</span></td>
+            <td>C. Okafor</td>
+            <td><span class="tag progress">In progress</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div>
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Low stock alerts</h2>
+        </div>
+        <div class="part-row"><span>Brake pads (front)</span><span class="stock critical">3 left</span></div>
+        <div class="part-row"><span>Oil filter — std</span><span class="stock critical">5 left</span></div>
+        <div class="part-row"><span>Wiper blades 22in</span><span class="stock low">8 left</span></div>
+        <div class="part-row"><span>Air filter — compact</span><span class="stock low">9 left</span></div>
+        <div class="part-row"><span>Spark plugs (set of 4)</span><span class="stock low">10 left</span></div>
+        <button class="btn primary" style="width:100%; margin-top:14px;">Generate purchase order</button>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Incoming purchase orders</h2>
+        </div>
+        <div class="part-row"><span>PO-204 · AutoParts Ltd</span><span style="color:var(--muted); font-size:12.5px;">Tomorrow</span></div>
+        <div class="part-row"><span>PO-205 · NGParts Supply</span><span style="color:var(--muted); font-size:12.5px;">Friday</span></div>
+      </div>
+    </div>
+
+    <div class="panel chart-panel">
+      <div class="panel-head">
+        <h2>Weekly revenue vs parts usage</h2>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="trendChart"></canvas>
+      </div>
+      <div class="legend-row">
+        <span><span class="swatch" style="background:#D97B2E"></span>Revenue (₦'000)</span>
+        <span><span class="swatch" style="background:#2F7D6E"></span>Parts used (units)</span>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+  const ctx = document.getElementById('trendChart');
+  new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],
+      datasets: [
+        {
+          type: 'bar',
+          label: 'Revenue',
+          data: [1820, 1650, 2010, 1940, 2140, 2460, 1120],
+          backgroundColor: '#D97B2E',
+          borderRadius: 4,
+          barPercentage: 0.55,
+          yAxisID: 'y'
+        },
+        {
+          type: 'line',
+          label: 'Parts used',
+          data: [22, 19, 27, 24, 26, 31, 14],
+          borderColor: '#2F7D6E',
+          backgroundColor: '#2F7D6E',
+          tension: 0.35,
+          pointRadius: 3,
+          yAxisID: 'y1'
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#20262E',
+          titleFont: { family: 'IBM Plex Sans' },
+          bodyFont: { family: 'IBM Plex Mono' },
+          padding: 10,
+          cornerRadius: 6
+        }
+      },
+      scales: {
+        x: {
+          grid: { display: false },
+          ticks: { font: { family: 'IBM Plex Sans', size: 12 }, color: '#6B7076' }
+        },
+        y: {
+          position: 'left',
+          grid: { color: '#E4E2D8' },
+          ticks: { font: { family: 'IBM Plex Mono', size: 11 }, color: '#6B7076' },
+          title: { display: false }
+        },
+        y1: {
+          position: 'right',
+          grid: { display: false },
+          ticks: { font: { family: 'IBM Plex Mono', size: 11 }, color: '#6B7076' }
+        }
+      }
+    }
+  });
+</script>
+
+<script>
+  const icons = {
+    grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+    user: '<circle cx="12" cy="8" r="3.2"/><path d="M5 20c0-4 3.2-6.5 7-6.5s7 2.5 7 6.5"/>',
+    car: '<path d="M3 13l1.5-4.5A2 2 0 0 1 6.4 7h11.2a2 2 0 0 1 1.9 1.5L21 13"/><rect x="2.5" y="13" width="19" height="5" rx="1.5"/><circle cx="7" cy="18.5" r="1.5"/><circle cx="17" cy="18.5" r="1.5"/>',
+    wrench: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 0 0 5.4-5.4l-2.8 2.8-2-2z"/>',
+    box: '<path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/>',
+    truck: '<rect x="1" y="6" width="13" height="11" rx="1.5"/><path d="M14 10h4l3 3v4h-7z"/><circle cx="6" cy="18.5" r="1.5"/><circle cx="17.5" cy="18.5" r="1.5"/>',
+    users: '<circle cx="8.5" cy="8" r="2.8"/><circle cx="16" cy="9" r="2.3"/><path d="M2.5 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M14.5 14c2.6.3 4.5 2.2 4.5 5"/>',
+    calendar: '<rect x="3" y="5" width="18" height="16" rx="1.8"/><path d="M8 3v4M16 3v4M3 10h18"/>',
+    receipt: '<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h4"/>',
+    card: '<rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 9.5h19"/>',
+    chart: '<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>',
+    calculator: '<rect x="5" y="2.5" width="14" height="19" rx="1.8"/><path d="M8 6.5h8M8 11h2M12 11h2M16 11h0M8 15h2M12 15h2M16 15h0M8 19h2M12 19h2"/>',
+    target: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/>',
+    dot: '<circle cx="12" cy="12" r="2.5"/>'
+  };
+
+  const navData = [
+    { title:'Dashboard', icon:'grid', open:true,
+      items:["Overview","Today's jobs","Revenue","Pending jobs","Vehicles in workshop","Parts low in stock","Recent activities","Upcoming appointments","Quick actions"] },
+    { title:'Customers', icon:'user',
+      items:["Customer list","Add customer","Customer groups","Customer wallet","Customer vehicles","Customer service history"] },
+    { title:'Vehicles', icon:'car',
+      items:["Vehicle register","Add vehicle","Vehicle profiles","Service history","Warranty information","Insurance details","Vehicle documents"] },
+    { title:'Service module', icon:'wrench', note:'The heart of the system',
+      groups:[
+        { group:'Services', items:["Service catalogue","Standard labour charges","Service packages","Scheduled maintenance"] },
+        { group:'Job cards', items:["New job card","Active jobs","Completed jobs","Cancelled jobs"] },
+        { group:'Workshop', items:["Assign technician","Repair progress","Diagnosis","Inspection report","Quality control"] },
+        { group:'Estimates', items:["Service estimates","Customer approval","Convert to job"] },
+        { group:'Service completion', items:["Delivery checklist","Customer signature","Close job"] }
+      ] },
+    { title:'Parts module', icon:'box',
+      groups:[
+        { group:'Parts', items:["Parts catalogue","Categories","Brands","Manufacturers"] },
+        { group:'Inventory', items:["Stock balance","Stock movement","Low stock","Reorder level"] },
+        { group:'Purchasing', items:["Purchase orders","Goods received","Supplier returns"] },
+        { group:'Sales', items:["Parts sales","Counter sales","Workshop parts usage"] },
+        { group:'Warehouse', items:["Stock transfer","Bin locations","Physical stock count"] },
+        { group:'Inventory tools', items:["Inventory dashboard","Stock adjustment","Barcode management","Stock valuation","Damaged parts"] }
+      ] },
+    { title:'Suppliers', icon:'truck',
+      items:["Supplier list","Purchase history","Outstanding payments","Supplier performance"] },
+    { title:'Technicians', icon:'users',
+      items:["Technician list","Skills","Attendance","Workload","Productivity","Commission"] },
+    { title:'Appointments', icon:'calendar',
+      items:["Calendar","Booking requests","Walk-ins","Confirmed appointments","Reminders"] },
+    { title:'Invoicing', icon:'receipt',
+      items:["Service invoice","Parts invoice","Combined invoice","Credit note","Quotations"] },
+    { title:'Payments', icon:'card',
+      items:["Cash","POS","Bank transfer","Customer credit","Outstanding invoices","Refunds"] },
+    { title:'Reports', icon:'chart',
+      groups:[
+        { group:'Financial', items:["Revenue","Profit","Expenses"] },
+        { group:'Workshop', items:["Technician performance","Jobs completed","Turnaround time"] },
+        { group:'Inventory', items:["Fast moving parts","Slow moving parts","Stock valuation"] },
+        { group:'Customers', items:["Frequent customers","Service history"] },
+        { group:'Vehicles', items:["Vehicle visits","Maintenance trends"] }
+      ] },
+    { title:'Accounting', icon:'calculator', note:'Optional',
+      items:["Sales","Purchases","Expenses","Ledger","Taxes"] },
+    { title:'CRM', icon:'target',
+      items:["Leads","Fleet customers","Follow-up","Marketing campaigns"] },
+    { title:'Fleet management', icon:'truck', note:'For corporate customers',
+      items:["Fleet vehicles","Fleet contracts","Scheduled maintenance","Driver information"] }
+  ];
+
+  function renderNav(){
+    const nav = document.getElementById('side-nav');
+    nav.innerHTML = navData.map((section, i) => {
+      const iconPath = icons[section.icon] || icons.dot;
+      const noteHtml = section.note ? `<small>${section.note}</small>` : '';
+      let bodyHtml = '';
+      if (section.groups){
+        bodyHtml = section.groups.map(g => `
+          <div class="nav-group-label">${g.group}</div>
+          ${g.items.map(it => `<a class="nav-item" data-text="${it.toLowerCase()}" onclick="setActive(this)">${it}</a>`).join('')}
+        `).join('');
+      } else {
+        bodyHtml = section.items.map(it => `<a class="nav-item" data-text="${it.toLowerCase()}" onclick="setActive(this)">${it}</a>`).join('');
+      }
+      return `
+        <div class="nav-section${section.open ? ' open' : ''}" data-index="${i}" data-text="${section.title.toLowerCase()}">
+          <button class="nav-section-btn" onclick="toggleSection(this.parentElement)">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">${iconPath}</svg>
+            <span class="label">${section.title}${noteHtml}</span>
+            <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg>
+          </button>
+          <div class="nav-body">${bodyHtml}</div>
+        </div>`;
+    }).join('');
+  }
+
+  function toggleSection(el){
+    const isOpen = el.classList.contains('open');
+    el.classList.toggle('open', !isOpen);
+  }
+
+  function setActive(el){
+    document.querySelectorAll('.nav-item.active').forEach(a => a.classList.remove('active'));
+    el.classList.add('active');
+  }
+
+  document.getElementById('nav-search-input').addEventListener('input', (e) => {
+    const q = e.target.value.trim().toLowerCase();
+    document.querySelectorAll('.nav-section').forEach(section => {
+      const items = section.querySelectorAll('.nav-item');
+      let sectionMatch = section.dataset.text.includes(q);
+      let anyItemMatch = false;
+      items.forEach(item => {
+        const match = q === '' || item.dataset.text.includes(q);
+        item.classList.toggle('hidden', !match);
+        if (match && q !== '') anyItemMatch = true;
+      });
+      const show = q === '' ? true : (sectionMatch || anyItemMatch);
+      section.classList.toggle('hidden', !show);
+      if (q !== '' && anyItemMatch) section.classList.add('open');
+      if (q === '') section.classList.remove('open');
+      if (q === '' && section.dataset.index === '0') section.classList.add('open');
+    });
+  });
+
+  renderNav();
+</script>
+
+</body>
+</html>
