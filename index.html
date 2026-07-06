@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>DANA MOTORS SERVICE PLATFORM &amp; parts dashboard</title>
+<title>DriveCare — service &amp; parts dashboard</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=IBM+Plex+Sans:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
@@ -64,6 +64,68 @@
     background:var(--amber);
     display:inline-block;
   }
+  /* ---- Tenant switcher ---- */
+  .tenant-switcher{position:relative; margin-bottom:14px;}
+  .tenant-btn{
+    width:100%;
+    display:flex;
+    align-items:center;
+    gap:10px;
+    background:var(--charcoal-2);
+    border:1px solid rgba(255,255,255,0.08);
+    border-radius:10px;
+    padding:8px 10px;
+    cursor:pointer;
+    text-align:left;
+  }
+  .tenant-btn:hover{border-color:rgba(255,255,255,0.18);}
+  .tenant-avatar{
+    width:30px; height:30px; border-radius:8px;
+    background:var(--amber-dim); color:#8A4A15;
+    display:flex; align-items:center; justify-content:center;
+    font-size:12px; font-weight:600;
+    font-family:'Space Grotesk', sans-serif;
+    flex-shrink:0;
+  }
+  .tenant-avatar.sm{width:24px; height:24px; font-size:11px; border-radius:6px;}
+  .tenant-info{flex:1; min-width:0; display:flex; flex-direction:column; line-height:1.25;}
+  .tenant-name{font-size:13px; color:#fff; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .tenant-plan{font-size:10.5px; color:#8A8E80;}
+  .tenant-btn .chevron{width:14px; height:14px; color:#8A8E80; flex-shrink:0; transition:transform .15s ease;}
+  .tenant-switcher.open .chevron{transform:rotate(180deg);}
+  .tenant-menu{
+    display:none;
+    position:absolute;
+    top:calc(100% + 6px);
+    left:0; right:0;
+    background:#262D36;
+    border:1px solid rgba(255,255,255,0.1);
+    border-radius:10px;
+    padding:8px;
+    z-index:20;
+    box-shadow:0 12px 28px rgba(0,0,0,0.35);
+  }
+  .tenant-switcher.open .tenant-menu{display:block;}
+  .tenant-menu-label{
+    font-size:10.5px; text-transform:uppercase; letter-spacing:.05em;
+    color:#797E82; padding:4px 8px 8px;
+  }
+  .tenant-option{
+    display:flex;
+    align-items:center;
+    gap:9px;
+    padding:7px 8px;
+    border-radius:8px;
+    font-size:13px;
+    color:#D8D5C9;
+    cursor:pointer;
+    position:relative;
+  }
+  .tenant-option:hover{background:var(--charcoal-2); color:#fff;}
+  .tenant-option .check{width:14px; height:14px; color:var(--amber); margin-left:auto;}
+  .tenant-option.add{color:#8A8E80; border-top:none;}
+  .tenant-menu-divider{height:1px; background:rgba(255,255,255,0.08); margin:6px 2px;}
+
   .nav-search{
     position:relative;
   }
@@ -338,7 +400,37 @@
 
 <aside class="sidebar">
   <div class="sidebar-head">
-    <div class="brand"><span class="dot"></span>DANA MOTORS SERVICE </div>
+    <div class="brand"><span class="dot"></span>DriveCare</div>
+    <div class="tenant-switcher" id="tenant-switcher">
+      <button class="tenant-btn" onclick="toggleTenantMenu()">
+        <div class="tenant-avatar">LG</div>
+        <div class="tenant-info">
+          <span class="tenant-name" id="tenant-name">Lagos Service Center</span>
+          <span class="tenant-plan">Pro plan</span>
+        </div>
+        <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 10l5 5 5-5"/></svg>
+      </button>
+      <div class="tenant-menu" id="tenant-menu">
+        <div class="tenant-menu-label">Switch workshop</div>
+        <a class="tenant-option" onclick="selectTenant(event,'Lagos Service Center','LG')">
+          <div class="tenant-avatar sm">LG</div>Lagos Service Center<svg class="check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg>
+        </a>
+        <a class="tenant-option" onclick="selectTenant(event,'Abuja Branch','AB')">
+          <div class="tenant-avatar sm">AB</div>Abuja Branch
+        </a>
+        <a class="tenant-option" onclick="selectTenant(event,'Port Harcourt Branch','PH')">
+          <div class="tenant-avatar sm">PH</div>Port Harcourt Branch
+        </a>
+        <a class="tenant-option" onclick="selectTenant(event,'Kano Fleet Depot','KF')">
+          <div class="tenant-avatar sm">KF</div>Kano Fleet Depot
+        </a>
+        <div class="tenant-menu-divider"></div>
+        <a class="tenant-option add">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;"><path d="M12 5v14M5 12h14"/></svg>
+          Add workshop
+        </a>
+      </div>
+    </div>
     <div class="nav-search">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
       <input type="text" id="nav-search-input" placeholder="Search menu">
@@ -346,8 +438,8 @@
   </div>
   <nav id="side-nav"></nav>
   <div class="sidebar-foot">
-    Lagos service center<br>
-    Shift: 08:00 – 18:00
+    Shift: 08:00 – 18:00<br>
+    Signed in as J. Ade · Owner
   </div>
 </aside>
 
@@ -594,6 +686,24 @@
     { title:'Fleet management', icon:'truck', note:'For corporate customers',
       items:["Fleet vehicles","Fleet contracts","Scheduled maintenance","Driver information"] }
   ];
+
+  function toggleTenantMenu(){
+    document.getElementById('tenant-switcher').classList.toggle('open');
+  }
+
+  function selectTenant(evt, name, initials){
+    document.getElementById('tenant-name').textContent = name;
+    document.querySelector('.tenant-btn .tenant-avatar').textContent = initials;
+    document.querySelectorAll('.tenant-option .check').forEach(c => c.remove());
+    evt.currentTarget.querySelector('div').insertAdjacentHTML('afterend',
+      '<span style="flex:1"></span><svg class="check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;color:var(--amber);"><path d="M5 13l4 4L19 7"/></svg>');
+    document.getElementById('tenant-switcher').classList.remove('open');
+  }
+
+  document.addEventListener('click', (e) => {
+    const sw = document.getElementById('tenant-switcher');
+    if (!sw.contains(e.target)) sw.classList.remove('open');
+  });
 
   function renderNav(){
     const nav = document.getElementById('side-nav');
